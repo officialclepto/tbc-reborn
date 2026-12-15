@@ -1,0 +1,9 @@
+{
+  "appId": "com.officialclepto.tbcreborn",
+  "appName": "Twin Bridge City Reborn",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
