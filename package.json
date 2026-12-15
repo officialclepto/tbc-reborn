@@ -1,11 +1,12 @@
 {
   "name": "tbc-reborn",
-  "version": "1.0.0",
-  "description": "TWIN BRIDGE CITY: Reborn v1.0 BETA — 3D Post-Apocalyptic Survival & Extraction RPG",
+  "version": "1.0.1",
+  "description": "TWIN BRIDGE CITY: Reborn v1.0 BETA \u2014 3D Post-Apocalyptic Survival & Extraction RPG",
   "scripts": {
     "cap:init:android": "npx cap add android && npx cap sync android",
     "cap:init:ios": "npx cap add ios && npx cap sync ios",
-    "cap:sync": "npx cap sync"
+    "cap:sync": "npx cap sync",
+    "build:css": "tailwindcss -i tools/tailwind.input.css -o www/vendor/tailwind.css --minify"
   },
   "dependencies": {
     "@capacitor/core": "^6.1.2"
@@ -13,6 +14,7 @@
   "devDependencies": {
     "@capacitor/cli": "^6.1.2",
     "@capacitor/android": "^6.1.2",
-    "@capacitor/ios": "^6.1.2"
+    "@capacitor/ios": "^6.1.2",
+    "tailwindcss": "3.4.17"
   }
 }

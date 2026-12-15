@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>TWIN BRIDGE CITY: Reborn v1.0 BETA — Definitive Edition</title>
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<link rel="stylesheet" href="vendor/tailwind.css">
+<link rel="stylesheet" href="vendor/fonts.css">
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap');
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #07090c; font-family: 'Inter', sans-serif; color: #e5e7eb; touch-action: none; }
   #game-container { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; }
@@ -37,6 +37,7 @@
   .custom-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); }
   .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 99px; }
   #radial-wheel { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.38); }
+  #radial-wheel.hidden { display: none; } /* id rule above would otherwise override Tailwind's .hidden */
   .radial-slice { position: absolute; width: 78px; height: 78px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.14s, background 0.14s; }
   .radial-slice:hover { transform: scale(1.12); background: rgba(245, 158, 11, 0.35) !important; border-color: #fbbf24 !important; }
   #joystick-zone { position: fixed; left: 18px; bottom: 84px; width: 118px; height: 118px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.18); z-index: 30; touch-action: none; }

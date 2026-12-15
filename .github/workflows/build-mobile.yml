@@ -34,8 +34,11 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Install Capacitor
+      - name: Install dependencies
         run: npm install --no-audit --no-fund
+
+      - name: Build bundled Tailwind CSS
+        run: npm run build:css
 
       - name: Generate Android project
         run: |
@@ -81,8 +84,11 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install Capacitor
+      - name: Install dependencies
         run: npm install --no-audit --no-fund
+
+      - name: Build bundled Tailwind CSS
+        run: npm run build:css
 
       - name: Generate iOS project
         run: |
