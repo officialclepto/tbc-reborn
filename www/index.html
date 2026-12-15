@@ -1210,11 +1210,91 @@
   buildGhost.visible = false;
   scene.add(buildGhost);
 
-  function loadCharacterGLB(urlOrBuffer, filename) {
+  // Explicit clip map for Clepto_V2_Rigged.glb (Mixamo rig). Each slot lists
+  // preferred clip names in order; the first one present in the file wins.
+  const GLB_CLIP_MAP = {
+    idle:   ['Idle_3', 'Idle'],
+    walk:   ['Walking', 'Walk'],
+    run:    ['Running', 'Run'],
+    sprint: ['RunFast', 'Running'],
+    attack: ['Punch_Combo', 'Spartan_Kick', 'Attack'],
+    dodge:  ['Roll_Dodge_1', 'Forward_Roll_and_Fire'],
+    reload: ['Running_Reload_inplace', 'Prone_Reload'],
+  };
+  const GLB_ONESHOT_SECONDS = { attack: 0.62, dodge: 0.55, reload: 1.1 };
+  let glbBase = null;       // currently playing looping action key (idle/walk/run/sprint)
+  let glbOneShot = null;    // currently playing one-shot action key
+  let glbHandBone = null;
+  const weaponHolder = new THREE.Group();
+
+  // Pin the hips' horizontal root motion so one-shot clips (rolls, kicks)
+  // play in place; the game itself moves playerGroup.
+  function makeClipInPlace(clip) {
+    clip.tracks.forEach(t => {
+      if (!/Hips\.position$/.test(t.name)) return;
+      const v = t.values, x0 = v[0], z0 = v[2];
+      for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; }
+    });
+    return clip;
+  }
+
+  // Move the held weapon from the procedural rig onto the GLB's right-hand
+  // bone, compensating for the rig's internal scale so it keeps its real size.
+  function attachWeaponToHand(root) {
+    const wm = proceduralChar.userData && proceduralChar.userData.weaponMesh;
+    glbHandBone = null;
+    root.traverse(o => {
+      if (glbHandBone) return;
+      if (o.isBone && /^(mixamorig)?RightHand$/i.test(o.name)) glbHandBone = o;
+    });
+    if (!glbHandBone || !wm) {
+      console.warn('[Clepto GLB] Right-hand bone not found; weapon stays on procedural rig.');
+      return false;
+    }
+    root.updateMatrixWorld(true);
+    const boneScale = new THREE.Vector3(), groupScale = new THREE.Vector3();
+    glbHandBone.getWorldScale(boneScale);
+    playerGroup.getWorldScale(groupScale);
+    weaponHolder.scale.setScalar(groupScale.x / boneScale.x);
+    // Mixamo RightHand axes (measured in the Idle_3 pose): +Y runs down the
+    // fingers, +Z points forward out of the fist. The weapon's long axis is +Z,
+    // so no rotation is needed; just seat the grip in the palm.
+    weaponHolder.rotation.set(0, 0, 0);
+    weaponHolder.position.set(0, 0, 0);
+    glbHandBone.add(weaponHolder);
+    weaponHolder.add(wm);
+    wm.position.set(0, 0.08, 0.36);
+    console.info('[Clepto GLB] Weapon attached to bone:', glbHandBone.name);
+    return true;
+  }
+
+  function glbPlayBase(key, fade = 0.22) {
+    const next = glbActions[key];
+    if (!next || glbBase === key) return;
+    const prev = glbActions[glbBase];
+    next.reset().setEffectiveWeight(1).play();
+    if (prev) prev.crossFadeTo(next, fade, false);
+    glbBase = key;
+  }
+
+  function glbPlayOneShot(key) {
+    const act = glbActions[key];
+    if (!act) return false;
+    act.reset();
+    act.setLoop(THREE.LoopOnce, 1);
+    act.clampWhenFinished = false;
+    act.timeScale = act.getClip().duration / (GLB_ONESHOT_SECONDS[key] || 0.6);
+    act.setEffectiveWeight(1).fadeIn(0.06).play();
+    glbOneShot = key;
+    return true;
+  }
+
+  function loadCharacterGLB(urlOrBuffer, filename, autoStart = true) {
     if (typeof THREE.GLTFLoader === 'undefined') { toast('GLTFLoader unavailable', 'rose'); return; }
     const loader = new THREE.GLTFLoader();
     const onLoad = (gltf) => {
       if (customGLB) playerGroup.remove(customGLB);
+      if (glbMixer) glbMixer.stopAllAction();
       customGLB = gltf.scene;
       const box = new THREE.Box3().setFromObject(customGLB);
       const size = new THREE.Vector3(), center = new THREE.Vector3();
@@ -1222,37 +1302,52 @@
       const scale = size.y > 0.01 ? (1.85 / size.y) : 1;
       customGLB.scale.setScalar(scale);
       customGLB.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-      customGLB.traverse(obj => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
+      customGLB.userData.baseY = customGLB.position.y;
+      customGLB.traverse(obj => {
+        if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; obj.frustumCulled = false; }
+      });
       playerGroup.add(customGLB);
       proceduralChar.visible = false;
+      const attached = attachWeaponToHand(customGLB);
 
-      if (gltf.animations && gltf.animations.length > 0) {
+      glbMixer = null; glbActions = {}; glbBase = null; glbOneShot = null;
+      const clips = gltf.animations || [];
+      if (clips.length > 0) {
         glbMixer = new THREE.AnimationMixer(customGLB);
-        glbActions = {};
-        gltf.animations.forEach((clip, idx) => {
-          const n = (clip.name || '').toLowerCase();
-          const act = glbMixer.clipAction(clip);
-          if (n.includes('idle')) glbActions.idle = act;
-          else if (n.includes('walk') || n.includes('run')) glbActions.walk = act;
-          else if (n.includes('attack') || n.includes('punch') || n.includes('slash')) glbActions.attack = act;
-          if (idx === 0 && !glbActions.idle) glbActions.idle = act;
+        const byName = {};
+        clips.forEach(c => { byName[c.name] = c; byName[c.name.toLowerCase()] = c; });
+        Object.keys(GLB_CLIP_MAP).forEach(key => {
+          const name = GLB_CLIP_MAP[key].find(n => byName[n] || byName[n.toLowerCase()]);
+          if (!name) return;
+          let clip = byName[name] || byName[name.toLowerCase()];
+          if (GLB_ONESHOT_SECONDS[key]) clip = makeClipInPlace(clip.clone());
+          glbActions[key] = glbMixer.clipAction(clip);
         });
-        if (glbActions.idle) glbActions.idle.play();
-      } else {
-        glbMixer = null;
+        if (!glbActions.idle) glbActions.idle = glbMixer.clipAction(clips[0]);
+        if (!glbActions.run) glbActions.run = glbActions.walk;
+        if (!glbActions.sprint) glbActions.sprint = glbActions.run;
+        glbMixer.addEventListener('finished', (e) => {
+          if (glbOneShot && e.action === glbActions[glbOneShot]) {
+            e.action.fadeOut(0.12);
+            glbOneShot = null;
+          }
+        });
+        glbPlayBase('idle', 0);
+        console.info('[Clepto GLB] Clip map:', Object.fromEntries(Object.entries(glbActions).map(([k, a]) => [k, a.getClip().name])));
       }
+      window.__cleptoGLB = { clips: clips.map(c => c.name), actions: Object.keys(glbActions), handBone: glbHandBone && glbHandBone.name, weaponAttached: attached, get root() { return customGLB; }, get hand() { return glbHandBone; }, get base() { return glbBase; }, get oneShot() { return glbOneShot; } };
       toast(`Loaded 3D Character: ${filename || 'Clepto_V2_Rigged.glb'}!`, 'emerald');
-      if (!state.started) startGame();
+      if (autoStart && !state.started) startGame();
     };
-    const onErr = () => toast('Could not parse .glb — using procedural Clepto rig.', 'amber');
+    const onErr = (err) => { console.warn('[Clepto GLB] load failed', err); toast('Could not parse .glb — using procedural Clepto rig.', 'amber'); };
     if (typeof urlOrBuffer === 'string') loader.load(urlOrBuffer, onLoad, undefined, onErr);
     else loader.parse(urlOrBuffer, '', onLoad, onErr);
   }
 
-  if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-    fetch('models/Clepto_V2_Rigged.glb', { method: 'HEAD' }).then(r => {
-      if (r.ok) loadCharacterGLB('models/Clepto_V2_Rigged.glb', 'Clepto_V2_Rigged.glb');
-    }).catch(() => {});
+  // Bundled default character. Loads over http(s) and inside the native apps
+  // (Android serves https://localhost, iOS serves capacitor://localhost).
+  if (window.location.protocol !== 'file:') {
+    loadCharacterGLB('models/Clepto_V2_Rigged.glb', 'Clepto_V2_Rigged.glb', false);
   }
 
   // Dog Companion 3D Mesh
@@ -2347,6 +2442,7 @@
     state.player.dodgeCd = 2.4;
     state.player.dodgeTimer = 0.34;
     state.player.invulnTimer = 0.55;
+    if (glbMixer) glbPlayOneShot('dodge');
     AudioFX.play('melee');
     AudioFX.haptic(15);
     spawnBurst(playerGroup.position.clone().add(new THREE.Vector3(0, 0.3, 0)), 0x38bdf8, 8, 4, 0.14);
@@ -2647,7 +2743,7 @@
       const maxMag = Math.round((def.mag || 15) * (state.player.mods.includes('extmag') ? 1.4 : 1));
       if (slot && typeof slot.ammo !== 'number') slot.ammo = maxMag;
       if (slot && slot.ammo <= 0) {
-        state.reloadTimer = 1.15; slot.ammo = maxMag;
+        state.reloadTimer = 1.15; slot.ammo = maxMag; if (glbMixer) glbPlayOneShot('reload');
         AudioFX.play('reload'); floatText(playerGroup.position, '🔄 RELOADING...', '#38bdf8');
         return;
       }
@@ -2683,7 +2779,7 @@
   let swingTimer = 0;
   function triggerSwingAnim() {
     swingTimer = 0.24;
-    if (glbActions.attack) glbActions.attack.reset().setLoop(THREE.LoopOnce, 1).play();
+    if (glbMixer && getEquippedWeapon().def.kind !== 'gun') glbPlayOneShot('attack');
   }
 
   // =========================================================================
@@ -3444,7 +3540,7 @@
         playerGroup.position.x = Math.max(-36, Math.min(36, playerGroup.position.x + Math.sin(playerGroup.rotation.y) * dSpd * dt));
         playerGroup.position.z = Math.max(-36, Math.min(36, playerGroup.position.z + Math.cos(playerGroup.rotation.y) * dSpd * dt));
         resolveCollisions(playerGroup.position, 0.55, false);
-        proceduralChar.rotation.x = (1 - p.dodgeTimer / 0.34) * Math.PI * 2;
+        if (proceduralChar.visible) proceduralChar.rotation.x = (1 - p.dodgeTimer / 0.34) * Math.PI * 2;
       } else {
         proceduralChar.rotation.x = 0;
       }
@@ -3527,7 +3623,18 @@
       }
 
       // Animations
-      if (glbMixer) glbMixer.update(dt);
+      if (glbMixer) {
+        // Idle vs walk/run cross-fade driven by movement input (mLen > 0.05).
+        let baseKey = 'idle';
+        if (mLen > 0.05 && !state.ridingChopper) {
+          if (state.stealth || mLen < 0.6) baseKey = 'walk';
+          else if (p.sprintBuff > 0) baseKey = 'sprint';
+          else baseKey = 'run';
+        }
+        glbPlayBase(baseKey);
+        if (customGLB) customGLB.position.y = (state.stealth ? -0.12 : 0) + customGLB.userData.baseY;
+        glbMixer.update(dt);
+      }
       const ud = proceduralChar.userData;
       if (ud.leftLeg) {
         const stride = mLen > 0.05 ? Math.sin(now * 0.012) * 0.65 : 0;

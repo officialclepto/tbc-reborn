@@ -1,8 +1,12 @@
-Drop your Clepto_V2_Rigged.glb file into this folder as:
-  www/models/Clepto_V2_Rigged.glb
+Clepto_V2_Rigged.glb in this folder is the bundled default player character.
+It loads automatically on startup (browser, Android app and iOS app).
 
-The game automatically loads `models/Clepto_V2_Rigged.glb` on startup when served over HTTP/HTTPS or Capacitor!
+It is a mobile-optimized copy of the original 71 MB file:
+  textures resized from 8192/4096 px to 2048 px and converted to WebP (2.6 MB total).
+To regenerate it from the original:
+  npx @gltf-transform/cli optimize Clepto_V2_Rigged.glb www/models/Clepto_V2_Rigged.glb --compress false --texture-compress webp --texture-size 2048 --simplify false --instance false --join false --flatten false
 
-Tip for mobile APK/IPA performance:
-Since Clepto_V2_Rigged.glb is over 45 MB, compress its textures/mesh before bundling into mobile builds:
-  npx @gltf-transform/cli optimize Clepto_V2_Rigged.glb www/models/Clepto_V2_Rigged.glb --texture-compress webp --texture-size 1024
+Animation clips used by the game (see GLB_CLIP_MAP in www/index.html):
+  idle=Idle_3  walk=Walking  run=Running  sprint=RunFast
+  attack=Punch_Combo  dodge=Roll_Dodge_1  reload=Running_Reload_inplace
+The held weapon is attached to the mixamorigRightHand bone.
