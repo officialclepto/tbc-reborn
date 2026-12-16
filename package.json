@@ -1,6 +1,6 @@
 {
   "name": "tbc-reborn",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "TWIN BRIDGE CITY: Reborn v1.0 BETA \u2014 3D Post-Apocalyptic Survival & Extraction RPG",
   "scripts": {
     "cap:init:android": "npx cap add android && npx cap sync android",

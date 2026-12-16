@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>TWIN BRIDGE CITY: Reborn v1.0 BETA — Definitive Edition</title>
-<link rel="stylesheet" href="vendor/tailwind.css">
 <link rel="stylesheet" href="vendor/fonts.css">
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
@@ -43,6 +42,38 @@
   #joystick-zone { position: fixed; left: 18px; bottom: 84px; width: 118px; height: 118px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.18); z-index: 30; touch-action: none; }
   #joystick-knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(251, 191, 36, 0.55); border: 2px solid #fde68a; pointer-events: none; }
   @media (min-width: 960px) { .mobile-only { display: none; } }
+  /* ---- Phone HUD (body.touch-ui: touch screens and narrow windows) ---- */
+  .touch-only { display: none !important; }
+  body.touch-ui .touch-only { display: flex !important; }
+  body.touch-ui .desktop-only { display: none !important; }
+  body.touch-ui #hud-topright > :not(:first-child) { display: none !important; }
+  body.touch-ui #hud-topright > :first-child { padding: 3px; border-radius: 9999px; }
+  body.touch-ui #hud-topright > :first-child > div { display: none !important; }
+  body.touch-ui #minimap { width: 92px !important; height: 92px !important; border-radius: 9999px; }
+  body.touch-ui #toast-container { top: 112px; bottom: auto; right: auto; left: 50%; transform: translateX(-50%); align-items: center; max-width: 80vw; }
+  body.touch-ui #build-bar { bottom: auto; top: 112px; }
+  body.touch-ui #interact-prompt { left: auto; right: 16px; transform: none; bottom: calc(222px * var(--btn-scale, 1)); }
+  body.touch-ui.left-handed #interact-prompt { right: auto; left: 16px; }
+  body.touch-ui #joystick-zone { display: block; opacity: 0.35; transition: opacity 0.15s; pointer-events: none; }
+  body.touch-ui #joystick-zone.active { opacity: 1; }
+  body.touch-ui.left-handed #joystick-zone { left: auto; right: 18px; }
+  #joy-capture { position: fixed; left: 0; bottom: 0; width: 50vw; height: 62vh; z-index: 15; touch-action: none; }
+  body.left-handed #joy-capture { left: auto; right: 0; }
+  #m-actions { position: fixed; right: 12px; bottom: 14px; width: 196px; height: 196px; z-index: 22; transform: scale(var(--btn-scale, 1)); transform-origin: bottom right; opacity: var(--btn-opacity, 0.92); }
+  body.left-handed #m-actions { right: auto; left: 12px; transform: scaleX(-1) scale(var(--btn-scale, 1)); transform-origin: bottom center; }
+  body.left-handed #m-actions .m-btn > * { transform: scaleX(-1); }
+  .m-btn { position: absolute; border-radius: 9999px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; color: #fff; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 0.08s; }
+  .m-btn:active { transform: scale(0.9); }
+  .m-btn.small { width: 52px; height: 52px; font-size: 18px; background: rgba(11,15,20,0.78); border: 1.5px solid rgba(255,255,255,0.22); }
+  .m-btn.small.on { border-color: #38bdf8; background: rgba(14,116,144,0.55); }
+  .m-btn .lbl { font-size: 9px; font-weight: 800; letter-spacing: 0.04em; opacity: 0.85; }
+  #m-attack { right: 8px; bottom: 8px; width: 92px; height: 92px; background: radial-gradient(circle at 35% 30%, rgba(244,63,94,0.85), rgba(159,18,57,0.85)); border: 2px solid rgba(253,164,175,0.8); font-size: 26px; box-shadow: 0 6px 24px rgba(0,0,0,0.5); }
+  .ring-wrap { position: relative; width: 30px; height: 30px; }
+  .ring-wrap svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .ring-wrap .ic { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .ring-wrap.low { animation: ringPulse 0.9s ease-in-out infinite; }
+  @keyframes ringPulse { 50% { transform: scale(1.18); } }
+  #m-menu { position: fixed; inset: 0; z-index: 48; background: rgba(4,6,9,0.6); align-items: flex-end; justify-content: center; }
   /* Live 3D title screen */
   body.title-mode > :not(#game-container):not(#splash-overlay):not(#fx-vignette):not(#modal-root):not(#toast-container):not(script) { display: none !important; }
   .title-btn { transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease; }
@@ -55,6 +86,8 @@
   #splash-overlay.leaving { animation: titleOut 0.6s ease-in forwards; }
   @keyframes titleOut { to { opacity: 0; } }
 </style>
+<!-- Tailwind loads after the inline styles, as the CDN script did, so utilities like .hidden win. -->
+<link rel="stylesheet" href="vendor/tailwind.css">
 </head>
 <body class="title-mode">
 <div id="game-container"></div>
@@ -62,8 +95,21 @@
 <div id="fx-screen"></div>
 
 <!-- Top-Left: Vitals & Status -->
-<div class="fixed top-2.5 left-2.5 z-20 flex flex-col gap-2 max-w-[274px] w-[calc(100vw-165px)] sm:w-[264px]">
-  <div class="hud-glass rounded-xl p-2.5">
+<div id="hud-topleft" class="fixed top-2.5 left-2.5 z-20 flex flex-col gap-2 max-w-[274px] w-[calc(100vw-165px)] sm:w-[264px]">
+<!-- Phone HUD: compact vitals (shown inside the top-left stack) -->
+<div id="m-vitals" class="touch-only hud-glass rounded-2xl px-2 py-1.5 items-center gap-2 w-max">
+  <div id="m-lvl" class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/60 flex items-center justify-center font-black text-amber-300 text-sm shrink-0 mono">1</div>
+  <div class="flex flex-col gap-1">
+    <div class="w-[118px] h-2 rounded-full bg-white/10 overflow-hidden"><div id="m-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-rose-400" style="width:100%"></div></div>
+    <div class="flex items-center gap-1.5">
+      <div id="m-ring-hunger" class="ring-wrap"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3"/><circle class="arc" cx="15" cy="15" r="12" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round" stroke-dasharray="75.4" stroke-dashoffset="0"/></svg><div class="ic">🍖</div></div>
+      <div id="m-ring-thirst" class="ring-wrap"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3"/><circle class="arc" cx="15" cy="15" r="12" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-dasharray="75.4" stroke-dashoffset="0"/></svg><div class="ic">💧</div></div>
+      <div id="m-ring-hygiene" class="ring-wrap"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3"/><circle class="arc" cx="15" cy="15" r="12" fill="none" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-dasharray="75.4" stroke-dashoffset="0"/></svg><div class="ic">🧼</div></div>
+      <div id="m-ring-temp" class="ring-wrap"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3"/><circle class="arc" cx="15" cy="15" r="12" fill="none" stroke="#67e8f9" stroke-width="3" stroke-linecap="round" stroke-dasharray="75.4" stroke-dashoffset="0"/></svg><div class="ic">🌡</div></div>
+    </div>
+  </div>
+</div>
+  <div id="vitals-card" class="hud-glass rounded-xl p-2.5 desktop-only">
     <div class="flex items-center justify-between gap-2 mb-1.5">
       <div class="flex items-center gap-2 min-w-0">
         <div id="lvl-badge" class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/60 flex items-center justify-center font-black text-amber-300 text-sm shrink-0 mono">1</div>
@@ -138,7 +184,7 @@
 </div>
 
 <!-- Top-Right: Radar Minimap & Compact Toggles -->
-<div class="fixed top-2.5 right-2.5 z-20 flex flex-col items-end gap-1.5">
+<div id="hud-topright" class="fixed top-2.5 right-2.5 z-20 flex flex-col items-end gap-1.5">
   <div class="hud-glass rounded-xl p-1.5 flex flex-col items-center">
     <canvas id="minimap" width="128" height="128" class="rounded-lg bg-slate-950/90 border border-white/10 w-[104px] h-[104px] sm:w-[128px] sm:h-[128px]"></canvas>
     <div class="flex items-center justify-between w-full mt-1 px-0.5 text-[9px] text-slate-400 mono">
@@ -192,7 +238,7 @@
 </div>
 
 <!-- Bottom Action Dock -->
-<div class="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-20 hud-glass rounded-2xl px-2 py-1.5 flex items-center gap-1.5 max-w-[98vw] overflow-x-auto">
+<div id="hud-dock" class="desktop-only fixed bottom-2.5 left-1/2 -translate-x-1/2 z-20 hud-glass rounded-2xl px-2 py-1.5 flex items-center gap-1.5 max-w-[98vw] overflow-x-auto">
   <button id="btn-attack" class="hud-btn px-3 py-2 rounded-xl bg-rose-600/35 border border-rose-400/60 text-xs font-extrabold text-white shrink-0" title="Attack / Harvest (Space / Click)">⚔ Attack <span id="ammo-badge" class="mono text-[10px] text-amber-200 ml-1"></span></button>
   <button id="btn-dodge" class="hud-btn px-2.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/45 text-xs font-extrabold text-cyan-200 shrink-0" title="Tactical i-Frame Dodge Roll (X)">💨 Dodge</button>
   <button id="btn-stealth" class="hud-btn px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold shrink-0" title="Toggle Stealth Crouch (Shift)">👁 Stealth</button>
@@ -214,6 +260,26 @@
 <!-- Mobile Virtual Joystick -->
 <div id="joystick-zone" class="mobile-only">
   <div id="joystick-knob"></div>
+</div>
+
+<!-- Phone HUD: floating joystick capture area, thumb cluster, menu button and sheet -->
+<div id="joy-capture" class="touch-only"></div>
+<div id="m-actions" class="touch-only">
+  <button id="m-attack" class="m-btn"><span id="m-attack-ic">⚔</span><span id="m-ammo" class="lbl mono"></span></button>
+  <button id="m-dodge" class="m-btn small" style="right:112px;bottom:6px">💨<span class="lbl">ROLL</span></button>
+  <button id="m-grenade" class="m-btn small" style="right:104px;bottom:66px">💣<span id="m-grenade-n" class="lbl mono">3</span></button>
+  <button id="m-heal" class="m-btn small" style="right:62px;bottom:112px">🩹<span id="m-heal-n" class="lbl mono">4</span></button>
+  <button id="m-stealth" class="m-btn small" style="right:2px;bottom:124px">👁<span class="lbl">SNEAK</span></button>
+</div>
+<button id="m-menu-btn" class="touch-only fixed top-[108px] right-[30px] z-20 w-11 h-11 rounded-full hud-glass items-center justify-center text-lg text-amber-200 border-amber-400/50">☰<span id="m-quest-dot" class="hidden absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-amber-400"></span></button>
+<div id="m-menu" class="hidden">
+  <div class="hud-glass rounded-t-3xl w-full max-w-lg p-4 pb-6">
+    <div class="flex items-center justify-between mb-3">
+      <div class="text-sm font-black tracking-wider text-amber-300 uppercase">Menu</div>
+      <button id="m-menu-close" class="px-3 py-1 rounded-lg bg-white/10 text-slate-200 text-xs font-bold">Close</button>
+    </div>
+    <div id="m-menu-grid" class="grid grid-cols-4 gap-2"></div>
+  </div>
 </div>
 
 <!-- Radial Quick-Access Wheel -->
@@ -702,6 +768,9 @@
   const SLOT_KEYS = ['tbc_reborn_slot_1', 'tbc_reborn_slot_2', 'tbc_reborn_slot_3'];
   const SETTINGS_KEY = 'tbc_reborn_settings';
   let currentSlot = null;
+  // Touch-control preferences, stored with the settings (not per save slot).
+  const uiPrefs = { leftHanded: false, btnOpacity: 0.92, btnScale: 1 };
+  try { Object.assign(uiPrefs, (JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}').ui) || {}); } catch (_) {}
   try {
     if (!localStorage.getItem('tbc_reborn_slots_migrated')) {
       const legacy = localStorage.getItem(SAVE_KEY);
@@ -720,7 +789,7 @@
   }
 
   function saveSettings() {
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ graphics: state.graphics })); } catch (_) {}
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ graphics: state.graphics, ui: uiPrefs })); } catch (_) {}
   }
 
   function saveGame(silent = true) {
@@ -2929,6 +2998,7 @@
             <button id="set-reset-yes" class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-black">Confirm Wipe</button>
           </div>
         </div>
+        ${controlsSettingsHTML()}
       </div>`;
     showModal('⚙ GRAPHICS & SAVE SETTINGS', 'Tune performance for desktop or mobile Capacitor builds.', html, (body) => {
       body.querySelectorAll('.q-opt').forEach(b => b.addEventListener('click', () => {
@@ -2936,6 +3006,7 @@
         toast(`Graphics set to ${state.graphics.toUpperCase()}`, 'amber');
         openSettingsModal();
       }));
+      wireControlsSettings(body);
       body.querySelector('#set-save').addEventListener('click', () => saveGame(false));
       body.querySelector('#set-export').addEventListener('click', () => {
         saveGame(true);
@@ -3225,6 +3296,7 @@
   }
 
   function updateHUD() {
+    if (typeof updatePhoneHUD === 'function') updatePhoneHUD();
     const p = state.player;
     document.getElementById('lvl-badge').textContent = p.level;
     document.getElementById('xp-text').textContent = `XP ${p.xp}/${p.xpNext}`;
@@ -3388,7 +3460,7 @@
   window.addEventListener('pointerup', () => { isPointerDown = false; });
 
   const joyZone = document.getElementById('joystick-zone'), joyKnob = document.getElementById('joystick-knob');
-  let joyActive = false;
+  let joyActive = false, joyPointer = null;
   function updateJoy(clientX, clientY) {
     const rect = joyZone.getBoundingClientRect();
     let dx = clientX - (rect.left + rect.width / 2), dy = clientY - (rect.top + rect.height / 2);
@@ -3397,9 +3469,116 @@
     joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
     joyVec.x = dx / maxR; joyVec.y = dy / maxR;
   }
-  joyZone.addEventListener('pointerdown', (e) => { joyActive = true; updateJoy(e.clientX, e.clientY); });
-  window.addEventListener('pointermove', (e) => { if (joyActive) updateJoy(e.clientX, e.clientY); });
-  window.addEventListener('pointerup', () => { if (joyActive) { joyActive = false; joyVec.x = 0; joyVec.y = 0; joyKnob.style.transform = 'translate(0,0)'; } });
+  joyZone.addEventListener('pointerdown', (e) => { joyActive = true; joyPointer = e.pointerId; updateJoy(e.clientX, e.clientY); });
+  window.addEventListener('pointermove', (e) => { if (joyActive && (joyPointer === null || e.pointerId === joyPointer)) updateJoy(e.clientX, e.clientY); });
+  window.addEventListener('pointerup', (e) => { if (joyActive && (joyPointer === null || e.pointerId === joyPointer)) { joyActive = false; joyVec.x = 0; joyVec.y = 0; joyKnob.style.transform = 'translate(0,0)'; } });
+  // =========================================================================
+  // PHONE HUD: compact vitals, thumb cluster, floating joystick, menu sheet
+  // =========================================================================
+  function applyUiPrefs() {
+    document.body.classList.toggle('left-handed', !!uiPrefs.leftHanded);
+    document.body.style.setProperty('--btn-opacity', uiPrefs.btnOpacity);
+    document.body.style.setProperty('--btn-scale', uiPrefs.btnScale);
+  }
+  function detectTouchUi() {
+    const touch = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 960;
+    document.body.classList.toggle('touch-ui', touch);
+  }
+  applyUiPrefs(); detectTouchUi();
+  window.addEventListener('resize', detectTouchUi);
+
+  const RING_LEN = 75.4;
+  function setRing(id, pct) {
+    const el = document.getElementById(id);
+    const v = Math.max(0, Math.min(100, pct));
+    el.querySelector('.arc').setAttribute('stroke-dashoffset', String(RING_LEN * (1 - v / 100)));
+    el.classList.toggle('low', v < 30);
+  }
+  function updatePhoneHUD() {
+    if (!document.body.classList.contains('touch-ui')) return;
+    const p = state.player;
+    document.getElementById('m-lvl').textContent = p.level;
+    document.getElementById('m-hp-bar').style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
+    setRing('m-ring-hunger', p.hunger);
+    setRing('m-ring-thirst', p.thirst);
+    setRing('m-ring-hygiene', p.hygiene);
+    setRing('m-ring-temp', ((p.temp - 20) / 18) * 100);
+    document.getElementById('m-grenade-n').textContent = document.getElementById('grenade-count').textContent;
+    document.getElementById('m-heal-n').textContent = document.getElementById('heal-count').textContent;
+    const ammo = document.getElementById('ammo-badge');
+    document.getElementById('m-ammo').textContent = ammo && !ammo.classList.contains('hidden') ? ammo.textContent : '';
+    document.getElementById('m-attack-ic').textContent = state.buildMode ? '🔨' : (getEquippedWeapon().def.kind === 'gun' ? '🔫' : '⚔');
+    document.getElementById('m-stealth').classList.toggle('on', !!state.stealth);
+    const qDone = state.quests && state.quests.some(q => !q.claimed && q.progress >= q.goal);
+    document.getElementById('m-quest-dot').classList.toggle('hidden', !qDone);
+  }
+
+  // Thumb cluster buttons reuse the desktop buttons' handlers.
+  const pressDesktop = id => () => document.getElementById(id).click();
+  [['m-attack', 'btn-attack'], ['m-dodge', 'btn-dodge'], ['m-grenade', 'btn-grenade'], ['m-heal', 'btn-quick-heal'], ['m-stealth', 'btn-stealth']]
+    .forEach(([m, d]) => document.getElementById(m).addEventListener('pointerdown', (e) => { e.preventDefault(); AudioFX.haptic(8); pressDesktop(d)(); }));
+  document.getElementById('minimap').addEventListener('click', () => { if (document.body.classList.contains('touch-ui')) openMapModal(); });
+
+  // Menu sheet: everything that is not a thumb action.
+  const MENU_ITEMS = [
+    ['🎒', 'Bag', 'btn-inv'], ['🛠', 'Craft', 'btn-craft'], ['🏗', 'Build', 'btn-build'], ['🗺', 'Map', 'btn-map'],
+    ['🏍', 'Hub', 'btn-base-hub'], ['📜', 'Quests', 'btn-quests'], ['⚡', 'Skill', 'btn-skill'], ['🛵', 'Ride', 'btn-ride'],
+    ['🚨', 'Mine', 'btn-mine'], ['🤖', 'Auto', 'btn-auto'], ['🎥', 'Camera', 'btn-camera'], ['🌦', 'Weather', 'btn-weather'],
+    ['🔊', 'Sound', 'btn-audio'], ['💾', 'Save', 'btn-save-now'], ['⚙', 'Settings', 'btn-settings'], ['🏠', 'Title', 'm-title'],
+    ['🧟', 'Horde', 'btn-horde-test'], ['🏴', 'Raid', 'btn-revenge-test'], ['🎡', 'Wheel', 'btn-radial'], ['📦', 'Model', 'btn-load-glb'],
+  ];
+  const menuEl = document.getElementById('m-menu');
+  function closePhoneMenu() { menuEl.classList.add('hidden'); menuEl.classList.remove('flex'); state.paused = false; }
+  document.getElementById('m-menu-grid').innerHTML = MENU_ITEMS.map(([ic, label, id]) =>
+    `<button data-target="${id}" class="m-menu-item flex flex-col items-center justify-center gap-0.5 rounded-xl py-2.5 bg-white/5 border border-white/10 active:bg-white/15"><span class="text-xl">${ic}</span><span class="text-[10px] font-bold text-slate-300">${label}</span></button>`).join('');
+  document.querySelectorAll('.m-menu-item').forEach(b => b.addEventListener('click', () => {
+    const id = b.getAttribute('data-target');
+    closePhoneMenu();
+    if (id === 'm-title') { saveGame(false); setTimeout(() => location.reload(), 250); return; }
+    document.getElementById(id).click();
+  }));
+  document.getElementById('m-menu-btn').addEventListener('click', () => { menuEl.classList.remove('hidden'); menuEl.classList.add('flex'); state.paused = true; });
+  document.getElementById('m-menu-close').addEventListener('click', closePhoneMenu);
+  menuEl.addEventListener('click', (e) => { if (e.target === menuEl) closePhoneMenu(); });
+
+  // Floating joystick: appears under the thumb anywhere in the lower half of
+  // the movement side. Tracks one pointer so other fingers don't steer.
+  const joyHome = () => { joyZone.style.left = ''; joyZone.style.top = ''; joyZone.style.bottom = ''; joyZone.style.right = ''; };
+  document.getElementById('joy-capture').addEventListener('pointerdown', (e) => {
+    if (!state.started || state.paused) return;
+    joyPointer = e.pointerId; joyActive = true;
+    joyZone.style.left = `${e.clientX - 59}px`; joyZone.style.top = `${e.clientY - 59}px`;
+    joyZone.style.bottom = 'auto'; joyZone.style.right = 'auto';
+    joyZone.classList.add('active');
+    updateJoy(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== joyPointer) return;
+    joyPointer = null; joyZone.classList.remove('active'); joyHome();
+  });
+  window.addEventListener('pointercancel', (e) => {
+    if (e.pointerId !== joyPointer) return;
+    joyPointer = null; joyActive = false; joyVec.x = 0; joyVec.y = 0; joyKnob.style.transform = 'translate(0,0)'; joyZone.classList.remove('active'); joyHome();
+  });
+
+  // Controls section for the settings modal.
+  function controlsSettingsHTML() {
+    const opt = (key, val, label, cur) => `<button data-ui="${key}" data-val="${val}" class="ui-opt px-3 py-1.5 rounded-lg text-xs font-bold ${cur ? 'bg-amber-500 text-slate-950' : 'bg-white/5 border border-white/10 text-slate-300'}">${label}</button>`;
+    return `
+      <div class="rounded-xl p-3.5 bg-white/[0.04] border border-white/10 space-y-2.5">
+        <div class="text-xs font-black uppercase text-sky-300">📱 Touch Controls</div>
+        <div class="flex flex-wrap items-center gap-2"><span class="text-[11px] text-slate-400 w-24">Hand</span>${opt('leftHanded', 'false', 'Right-handed', !uiPrefs.leftHanded)}${opt('leftHanded', 'true', 'Left-handed', uiPrefs.leftHanded)}</div>
+        <div class="flex flex-wrap items-center gap-2"><span class="text-[11px] text-slate-400 w-24">Button size</span>${opt('btnScale', '0.85', 'Small', uiPrefs.btnScale === 0.85)}${opt('btnScale', '1', 'Normal', uiPrefs.btnScale === 1)}${opt('btnScale', '1.15', 'Large', uiPrefs.btnScale === 1.15)}</div>
+        <div class="flex flex-wrap items-center gap-2"><span class="text-[11px] text-slate-400 w-24">Button opacity</span>${opt('btnOpacity', '0.55', 'Faint', uiPrefs.btnOpacity === 0.55)}${opt('btnOpacity', '0.92', 'Solid', uiPrefs.btnOpacity === 0.92)}</div>
+      </div>`;
+  }
+  function wireControlsSettings(body) {
+    body.querySelectorAll('.ui-opt').forEach(b => b.addEventListener('click', () => {
+      const key = b.getAttribute('data-ui'), raw = b.getAttribute('data-val');
+      uiPrefs[key] = raw === 'true' ? true : raw === 'false' ? false : Number(raw);
+      applyUiPrefs(); saveSettings(); openSettingsModal();
+    }));
+  }
 
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => {
