@@ -43,9 +43,20 @@
   #joystick-zone { position: fixed; left: 18px; bottom: 84px; width: 118px; height: 118px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.18); z-index: 30; touch-action: none; }
   #joystick-knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(251, 191, 36, 0.55); border: 2px solid #fde68a; pointer-events: none; }
   @media (min-width: 960px) { .mobile-only { display: none; } }
+  /* Live 3D title screen */
+  body.title-mode > :not(#game-container):not(#splash-overlay):not(#fx-vignette):not(#modal-root):not(#toast-container):not(script) { display: none !important; }
+  .title-btn { transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease; }
+  .title-btn:hover { border-color: rgba(251,191,36,0.6); }
+  .title-btn:active { transform: scale(0.97); }
+  .title-fade { animation: titleIn 1.6s ease-out both; }
+  @keyframes titleIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+  .ticker { display: inline-block; padding-left: 100%; animation: tick 38s linear infinite; }
+  @keyframes tick { to { transform: translateX(-100%); } }
+  #splash-overlay.leaving { animation: titleOut 0.6s ease-in forwards; }
+  @keyframes titleOut { to { opacity: 0; } }
 </style>
 </head>
-<body>
+<body class="title-mode">
 <div id="game-container"></div>
 <div id="fx-vignette"></div>
 <div id="fx-screen"></div>
@@ -220,31 +231,44 @@
 <div id="modal-root" class="hidden"></div>
 
 <!-- Title / Splash Overlay -->
-<div id="splash-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-b from-slate-950/92 via-slate-900/88 to-black/95 p-4">
-  <div class="hud-glass rounded-3xl max-w-xl w-full p-6 sm:p-8 border-amber-500/30 text-center">
-    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[11px] font-bold tracking-widest uppercase mb-3">
-      BUILD v1.0 BETA • DEFINITIVE EDITION • FULL VEHICLE FLEET, WATER SHADER & RELOADS
+<div id="splash-overlay" class="fixed inset-0 z-50 pointer-events-none">
+  <div class="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent"></div>
+  <div class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 to-transparent"></div>
+
+  <div class="relative h-full flex flex-col justify-between p-5 pb-12 sm:p-10 sm:pb-14 max-w-xl">
+    <div id="title-logo" class="title-fade">
+      <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[10px] font-bold tracking-[0.25em] uppercase mb-3">Bridgefall Update</div>
+      <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-white leading-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.8)]">TWIN BRIDGE<br>CITY</h1>
+      <div class="text-sm sm:text-base font-extrabold tracking-[0.5em] text-amber-400 uppercase mt-2">Reborn</div>
     </div>
-    <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white mb-1">TWIN BRIDGE CITY</h1>
-    <div class="text-sm font-extrabold tracking-[0.3em] text-amber-400 uppercase mb-4">REBORN</div>
-    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
-      The complete beta: <span class="text-sky-300 font-semibold">animated flowing river water shader</span> under Twin Bridge, <span class="text-amber-300 font-semibold">drivable Chopper, Swamp ATV &amp; Motorboat</span>, <span class="text-rose-300 font-semibold">firearm magazines + tactical reloads &amp; AI Raider Revenge Attacks</span>, working <span class="text-emerald-300 font-semibold">3D Garden Beds, Decoy Bait Chest, Bunker Elevator &amp; adaptive combat synth soundtrack</span>.
-    </p>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] mb-5 text-left">
-      <div class="bg-white/5 rounded-xl p-2.5 border border-white/10"><div class="font-bold text-amber-300">WASD / Stick</div><div class="text-slate-400">Move &amp; Cover</div></div>
-      <div class="bg-white/5 rounded-xl p-2.5 border border-white/10"><div class="font-bold text-amber-300">Space / Click</div><div class="text-slate-400">Attack / Harvest</div></div>
-      <div class="bg-white/5 rounded-xl p-2.5 border border-white/10"><div class="font-bold text-amber-300">Shift / C</div><div class="text-slate-400">3x Sneak / Cam</div></div>
-      <div class="bg-white/5 rounded-xl p-2.5 border border-white/10"><div class="font-bold text-amber-300">M / B / K / G</div><div class="text-slate-400">Map, Build, Hub</div></div>
-    </div>
-    <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
-      <button id="btn-start-game" class="w-full sm:w-auto px-7 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-sm tracking-wide shadow-lg shadow-amber-500/25 transition">
-        ENTER TWIN BRIDGE CITY
+
+    <div class="pointer-events-auto flex flex-col gap-2 w-full max-w-[320px]">
+      <button id="btn-continue" class="title-btn hidden text-left px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/25">
+        <div class="font-black text-sm tracking-wide">CONTINUE</div>
+        <div id="continue-sub" class="text-[11px] font-bold opacity-75">Slot 1 · Day 1 · Lv 1</div>
       </button>
-      <button id="btn-splash-glb" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-bold text-xs transition">
-        📦 Load Clepto_V2_Rigged.glb
-      </button>
+      <button id="btn-new-game" class="title-btn text-left px-5 py-3 rounded-xl bg-white/10 border border-white/20 text-white font-black text-sm tracking-wide">NEW GAME</button>
+      <button id="btn-load-slots" class="title-btn text-left px-5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-200 font-bold text-sm">Load Game</button>
+      <div class="grid grid-cols-3 gap-2">
+        <button id="btn-title-settings" class="title-btn px-2 py-2 rounded-xl bg-white/5 border border-white/10 text-slate-300 font-bold text-xs">Settings</button>
+        <button id="btn-splash-glb" class="title-btn px-2 py-2 rounded-xl bg-white/5 border border-white/10 text-slate-300 font-bold text-xs">Character</button>
+        <button id="btn-credits" class="title-btn px-2 py-2 rounded-xl bg-white/5 border border-white/10 text-slate-300 font-bold text-xs">Credits</button>
+      </div>
     </div>
-    <p id="save-status-note" class="text-[10px] text-slate-400 mt-3">Drag &amp; drop <span class="mono text-amber-300">Clepto_V2_Rigged.glb</span> onto the game at any time to swap in your rigged character.</p>
+  </div>
+
+  <div id="slot-panel" class="hidden pointer-events-auto absolute inset-0 flex items-center justify-center bg-black/60 p-4">
+    <div class="hud-glass rounded-2xl w-full max-w-md p-4">
+      <div class="flex items-center justify-between mb-3">
+        <div id="slot-panel-title" class="text-sm font-black tracking-wider text-amber-300 uppercase">Load Game</div>
+        <button id="slot-panel-close" class="title-btn px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 text-xs font-bold">Back</button>
+      </div>
+      <div id="slot-list" class="flex flex-col gap-2"></div>
+    </div>
+  </div>
+
+  <div class="absolute bottom-0 inset-x-0 overflow-hidden h-7 bg-black/60 border-t border-white/10">
+    <div id="title-ticker" class="ticker whitespace-nowrap text-[11px] leading-7 text-slate-300 mono"></div>
   </div>
 </div>
 
@@ -674,9 +698,38 @@
 
   let state = defaultState();
 
+  // Three save slots. The v1 single save (SAVE_KEY) is copied into slot 1 once.
+  const SLOT_KEYS = ['tbc_reborn_slot_1', 'tbc_reborn_slot_2', 'tbc_reborn_slot_3'];
+  const SETTINGS_KEY = 'tbc_reborn_settings';
+  let currentSlot = null;
+  try {
+    if (!localStorage.getItem('tbc_reborn_slots_migrated')) {
+      const legacy = localStorage.getItem(SAVE_KEY);
+      if (legacy && !localStorage.getItem(SLOT_KEYS[0])) {
+        const d = JSON.parse(legacy); d.savedAt = d.savedAt || Date.now(); d.zone = d.zone || 'home';
+        localStorage.setItem(SLOT_KEYS[0], JSON.stringify(d));
+      }
+      localStorage.setItem('tbc_reborn_slots_migrated', '1');
+    }
+    const st = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+    if (st.graphics) state.graphics = st.graphics;
+  } catch (_) {}
+
+  function readSlot(i) {
+    try { const raw = localStorage.getItem(SLOT_KEYS[i]); return raw ? JSON.parse(raw) : null; } catch (_) { return null; }
+  }
+
+  function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ graphics: state.graphics })); } catch (_) {}
+  }
+
   function saveGame(silent = true) {
+    if (currentSlot === null || !state.started) return;
     try {
       const payload = {
+        version: 2,
+        savedAt: Date.now(),
+        zone: state.zone,
         graphics: state.graphics,
         day: state.day,
         timeHours: state.timeHours,
@@ -690,20 +743,23 @@
         dog: state.dog,
         homeStructures: state.homeStructures.map(s => ({ gx: s.gx, gz: s.gz, type: s.type, tier: s.tier, hp: s.hp }))
       };
-      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
-      if (!silent) toast('💾 Progress Saved!', 'emerald');
+      localStorage.setItem(SLOT_KEYS[currentSlot], JSON.stringify(payload));
+      if (!silent) toast(`💾 Saved to Slot ${currentSlot + 1}`, 'emerald');
     } catch (_) {}
   }
 
-  function loadSavedGame() {
+  // Replaces state with a fresh game, then applies the slot's save on top.
+  function loadSavedGame(slot) {
+    const graphics = state.graphics;
+    state = defaultState();
+    state.graphics = graphics;
+    const data = readSlot(slot);
+    if (!data) return false;
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return false;
-      const data = JSON.parse(raw);
-      if (data.graphics) state.graphics = data.graphics;
       if (data.day) state.day = data.day;
       if (typeof data.timeHours === 'number') state.timeHours = data.timeHours;
       if (data.bunkerCode) state.bunkerCode = data.bunkerCode;
+      if (typeof data.raiderQuestsDone === 'number') state.raiderQuestsDone = data.raiderQuestsDone;
       if (typeof data.watchtowerPowered === 'boolean') state.watchtowerPowered = data.watchtowerPowered;
       if (Array.isArray(data.quests)) state.quests = data.quests;
       if (data.player) Object.assign(state.player, data.player);
@@ -713,11 +769,6 @@
       if (Array.isArray(data.homeStructures)) state.homeStructures = data.homeStructures;
       return true;
     } catch (_) { return false; }
-  }
-
-  const hasSaved = loadSavedGame();
-  if (hasSaved) {
-    document.getElementById('save-status-note').innerHTML = `✅ Saved Homestead detected (Day <b class="text-amber-300">${state.day}</b> • Lv.<b class="text-amber-300">${state.player.level}</b>). Click Enter to resume!`;
   }
 
   // =========================================================================
@@ -761,7 +812,7 @@
     renderer.setPixelRatio(pr);
     renderer.shadowMap.enabled = q !== 'low';
     sunLight.castShadow = q !== 'low';
-    saveGame(true);
+    saveSettings();
   }
   applyGraphicsQuality(state.graphics);
 
@@ -1290,7 +1341,7 @@
     return true;
   }
 
-  function loadCharacterGLB(urlOrBuffer, filename, autoStart = true) {
+  function loadCharacterGLB(urlOrBuffer, filename, quiet = false) {
     if (typeof THREE.GLTFLoader === 'undefined') { toast('GLTFLoader unavailable', 'rose'); return; }
     const loader = new THREE.GLTFLoader();
     const onLoad = (gltf) => {
@@ -1337,8 +1388,7 @@
         console.info('[Clepto GLB] Clip map:', Object.fromEntries(Object.entries(glbActions).map(([k, a]) => [k, a.getClip().name])));
       }
       window.__cleptoGLB = { clips: clips.map(c => c.name), actions: Object.keys(glbActions), handBone: glbHandBone && glbHandBone.name, weaponAttached: attached, get root() { return customGLB; }, get hand() { return glbHandBone; }, get base() { return glbBase; }, get oneShot() { return glbOneShot; } };
-      toast(`Loaded 3D Character: ${filename || 'Clepto_V2_Rigged.glb'}!`, 'emerald');
-      if (autoStart && !state.started) startGame();
+      if (!quiet) toast(`Loaded 3D Character: ${filename || 'Clepto_V2_Rigged.glb'}!`, 'emerald');
     };
     const onErr = (err) => { console.warn('[Clepto GLB] load failed', err); toast('Could not parse .glb — using procedural Clepto rig.', 'amber'); };
     if (typeof urlOrBuffer === 'string') loader.load(urlOrBuffer, onLoad, undefined, onErr);
@@ -1348,7 +1398,7 @@
   // Bundled default character. Loads over http(s) and inside the native apps
   // (Android serves https://localhost, iOS serves capacitor://localhost).
   if (window.location.protocol !== 'file:') {
-    loadCharacterGLB('models/Clepto_V2_Rigged.glb', 'Clepto_V2_Rigged.glb', false);
+    loadCharacterGLB('models/Clepto_V2_Rigged.glb', 'Clepto_V2_Rigged.glb', true);
   }
 
   // Dog Companion 3D Mesh
@@ -2872,10 +2922,10 @@
           <div class="flex flex-wrap gap-2">
             <button id="set-save" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold">Save Now</button>
             <button id="set-export" class="px-3 py-1.5 rounded-lg bg-sky-500/25 border border-sky-400/40 text-sky-200 text-xs font-bold">Copy Save JSON</button>
-            <button id="set-reset" class="px-3 py-1.5 rounded-lg bg-rose-500/25 border border-rose-400/50 text-rose-200 text-xs font-bold">Reset Save Data</button>
+            <button id="set-reset" class="px-3 py-1.5 rounded-lg bg-rose-500/25 border border-rose-400/50 text-rose-200 text-xs font-bold">Reset This Slot</button>
           </div>
           <div id="reset-confirm-box" class="hidden pt-2 border-t border-white/10 flex items-center justify-between gap-2">
-            <span class="text-[11px] text-rose-300 font-bold">Wipe all saved progress and start Day 1 fresh?</span>
+            <span class="text-[11px] text-rose-300 font-bold">Wipe this save slot and start Day 1 fresh?</span>
             <button id="set-reset-yes" class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-black">Confirm Wipe</button>
           </div>
         </div>
@@ -2889,15 +2939,15 @@
       body.querySelector('#set-save').addEventListener('click', () => saveGame(false));
       body.querySelector('#set-export').addEventListener('click', () => {
         saveGame(true);
-        const raw = localStorage.getItem(SAVE_KEY) || '{}';
+        const raw = (currentSlot !== null && localStorage.getItem(SLOT_KEYS[currentSlot])) || '{}';
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(raw).then(() => toast('Save JSON copied to clipboard!', 'sky')).catch(() => toast('Could not copy clipboard', 'amber'));
         }
       });
       body.querySelector('#set-reset').addEventListener('click', () => body.querySelector('#reset-confirm-box').classList.remove('hidden'));
       body.querySelector('#set-reset-yes').addEventListener('click', () => {
-        try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
-        state = defaultState(); state.started = true;
+        try { if (currentSlot !== null) localStorage.removeItem(SLOT_KEYS[currentSlot]); } catch (_) {}
+        const g = state.graphics; state = defaultState(); state.graphics = g; state.started = true;
         closeModal(); loadZone('home');
         toast('Save reset! Fresh Day 1 started.', 'amber');
       });
@@ -3375,14 +3425,97 @@
     document.getElementById('build-bar').classList.toggle('hidden', !state.buildMode);
     buildGhost.visible = state.buildMode; updateHUD();
   }
-  function startGame() {
-    AudioFX.init(); AudioFX.startMusic(); state.started = true;
-    document.getElementById('splash-overlay').classList.add('hidden');
-    loadZone('home');
-    toast(hasSaved ? `Welcome back to Day ${state.day}, Clepto!` : 'Welcome to Twin Bridge City: Reborn v0.2!', 'amber');
+  const ZONE_LABEL = id => (ZONES[id] && ZONES[id].name) || 'Homestead Base';
+  function timeAgo(ts) {
+    const m = Math.round((Date.now() - (ts || 0)) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `${h} h ago`;
+    return `${Math.round(h / 24)} d ago`;
   }
 
-  document.getElementById('btn-start-game').addEventListener('click', startGame);
+  function startGame(slot, fresh) {
+    AudioFX.init(); AudioFX.startMusic();
+    currentSlot = slot;
+    if (fresh) {
+      try { localStorage.removeItem(SLOT_KEYS[slot]); } catch (_) {}
+      const g = state.graphics; state = defaultState(); state.graphics = g;
+    } else {
+      loadSavedGame(slot);
+    }
+    const saved = fresh ? null : readSlot(slot);
+    state.started = true;
+    const overlay = document.getElementById('splash-overlay');
+    overlay.classList.add('leaving');
+    setTimeout(() => { overlay.classList.add('hidden'); overlay.classList.remove('leaving'); }, 600);
+    document.body.classList.remove('title-mode');
+    setWeather(ZONES.home.weather || 'clear', true);
+    loadZone(saved && ZONES[saved.zone] ? saved.zone : 'home');
+    syncHeldWeaponVisual();
+    toast(fresh ? `New game in Slot ${slot + 1}. Welcome to Twin Bridge City, Clepto!` : `Welcome back to Day ${state.day}, Clepto!`, 'amber');
+    saveGame(true);
+    updateHUD();
+  }
+
+  function latestSlot() {
+    let best = null;
+    SLOT_KEYS.forEach((_, i) => { const d = readSlot(i); if (d && (!best || (d.savedAt || 0) > best.savedAt)) best = { i, savedAt: d.savedAt || 0, d }; });
+    return best;
+  }
+
+  function refreshTitleMenu() {
+    const last = latestSlot();
+    document.getElementById('btn-continue').classList.toggle('hidden', !last);
+    if (last) document.getElementById('continue-sub').textContent = `Slot ${last.i + 1} · Day ${last.d.day || 1} · Lv ${(last.d.player && last.d.player.level) || 1} · ${ZONE_LABEL(last.d.zone)}`;
+  }
+
+  // mode 'load': pick a save to play; mode 'new': pick a slot for a new game.
+  function openSlotPanel(mode) {
+    const list = document.getElementById('slot-list');
+    document.getElementById('slot-panel-title').textContent = mode === 'new' ? 'Choose a slot' : 'Load Game';
+    list.innerHTML = SLOT_KEYS.map((_, i) => {
+      const d = readSlot(i);
+      const info = d
+        ? `<div class="text-xs font-extrabold text-white">Slot ${i + 1} · Day ${d.day || 1} · Lv ${(d.player && d.player.level) || 1}</div><div class="text-[10px] text-slate-400">${ZONE_LABEL(d.zone)} · saved ${timeAgo(d.savedAt)}</div>`
+        : `<div class="text-xs font-extrabold text-slate-400">Slot ${i + 1} · Empty</div>`;
+      let play;
+      if (mode === 'new') play = `<button data-act="new" data-slot="${i}" class="title-btn px-3 py-1.5 rounded-lg text-[11px] font-black ${d ? 'bg-rose-500/25 border border-rose-400/50 text-rose-200' : 'bg-amber-500 text-slate-950'}">${d ? 'Overwrite' : 'Start'}</button>`;
+      else if (d) play = `<button data-act="play" data-slot="${i}" class="title-btn px-3 py-1.5 rounded-lg text-[11px] font-black bg-amber-500 text-slate-950">Play</button>`;
+      else play = `<button data-act="new" data-slot="${i}" class="title-btn px-3 py-1.5 rounded-lg text-[11px] font-black bg-white/10 text-white">New</button>`;
+      const del = d && mode !== 'new' ? `<button data-act="del" data-slot="${i}" class="title-btn px-2 py-1.5 rounded-lg text-[11px] font-bold bg-white/5 border border-white/10 text-slate-400">Delete</button>` : '';
+      return `<div class="flex items-center justify-between gap-2 rounded-xl p-3 bg-white/[0.04] border border-white/10"><div class="min-w-0">${info}</div><div class="flex gap-1.5 shrink-0">${del}${play}</div></div>`;
+    }).join('');
+    list.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+      const i = Number(btn.getAttribute('data-slot')), act = btn.getAttribute('data-act');
+      // Deleting or overwriting a save needs a second tap.
+      if (act === 'del' || (act === 'new' && readSlot(i))) {
+        if (btn.dataset.armed !== '1') { btn.dataset.armed = '1'; btn.textContent = 'Tap to confirm'; return; }
+        if (act === 'del') { try { localStorage.removeItem(SLOT_KEYS[i]); } catch (_) {} refreshTitleMenu(); openSlotPanel(mode); return; }
+      }
+      document.getElementById('slot-panel').classList.add('hidden');
+      startGame(i, act === 'new');
+    }));
+    document.getElementById('slot-panel').classList.remove('hidden');
+  }
+
+  document.getElementById('btn-continue').addEventListener('click', () => { const l = latestSlot(); if (l) startGame(l.i, false); });
+  document.getElementById('btn-new-game').addEventListener('click', () => {
+    const empty = SLOT_KEYS.findIndex((_, i) => !readSlot(i));
+    if (empty >= 0) startGame(empty, true); else openSlotPanel('new');
+  });
+  document.getElementById('btn-load-slots').addEventListener('click', () => openSlotPanel('load'));
+  document.getElementById('slot-panel-close').addEventListener('click', () => document.getElementById('slot-panel').classList.add('hidden'));
+  document.getElementById('btn-title-settings').addEventListener('click', openSettingsModal);
+  document.getElementById('btn-credits').addEventListener('click', () => showModal('CREDITS', 'Twin Bridge City: Reborn', `
+    <div class="space-y-2 text-xs text-slate-300">
+      <p><b class="text-amber-300">Created by</b> officialclepto</p>
+      <p><b class="text-amber-300">Player character</b> Clepto (Clepto_V2_Rigged.glb)</p>
+      <p><b class="text-amber-300">Built with</b> three.js, Capacitor, Tailwind CSS, Inter and JetBrains Mono fonts</p>
+    </div>`, () => {}));
+  document.getElementById('title-ticker').textContent =
+    'BRIDGEFALL UPDATE  ·  New live title screen and 3 save slots  ·  Your old save is in Slot 1  ·  Coming soon: story campaign, factions, skill tree, loot tiers  ·  Survive. Build. Extract.  ·  ';
+  refreshTitleMenu();
   document.getElementById('btn-splash-glb').addEventListener('click', () => document.getElementById('glb-file-input').click());
   document.getElementById('btn-load-glb').addEventListener('click', () => document.getElementById('glb-file-input').click());
   document.getElementById('btn-settings').addEventListener('click', openSettingsModal);
@@ -3941,7 +4074,14 @@
     // Camera Follow + Trauma Shake
     const targetCamPos = new THREE.Vector3();
     const lookPos = playerGroup.position.clone().add(new THREE.Vector3(0, 1.3, 0));
-    if (state.camMode === 'iso') {
+    if (!state.started) {
+      // Title screen: slow orbit, Clepto framed to the right of the menu.
+      // Wide screens push Clepto right of the menu; portrait phones centre him.
+      const ang = now * 0.00016, r = camera.aspect > 1 ? 5.6 : 6.4, side = camera.aspect > 1 ? 1.3 : 0;
+      targetCamPos.set(playerGroup.position.x + Math.sin(ang) * r, 1.9, playerGroup.position.z + Math.cos(ang) * r);
+      lookPos.set(playerGroup.position.x - Math.cos(ang) * side, 1.15, playerGroup.position.z + Math.sin(ang) * side);
+      if (glbMixer) { glbPlayBase('idle'); glbMixer.update(dt); }
+    } else if (state.camMode === 'iso') {
       targetCamPos.set(playerGroup.position.x + 12.5, 16.5, playerGroup.position.z + 13.5);
     } else if (state.camMode === 'showcase') {
       const ang = now * 0.00055;
@@ -3972,7 +4112,14 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  window.onload = () => { updateHUD(); requestAnimationFrame(animate); };
+  window.onload = () => {
+    // Build the homestead behind the title screen, at dusk.
+    loadZone('home');
+    state.timeHours = 18.3;
+    setWeather('clear', true);
+    updateHUD();
+    requestAnimationFrame(animate);
+  };
 })();
 </script>
 </body>
