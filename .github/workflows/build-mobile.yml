@@ -132,7 +132,10 @@ jobs:
 
   publish-github-release:
     name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Publish as soon as Android is built. If macOS runners are unavailable the
+    # iOS job fails without blocking the release; re-running it ("Re-run failed
+    # jobs") builds the IPA and this job adds it to the same release.
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build-android-apk.result == 'success'
     needs: [build-android-apk, build-ios-ipa]
     runs-on: ubuntu-latest
     steps:
@@ -141,16 +144,18 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Note missing iOS build
+        if: needs.build-ios-ipa.result != 'success'
+        run: echo "::warning::iOS build did not finish (${{ needs.build-ios-ipa.result }}); publishing the Android APK only. Re-run failed jobs to add the IPA."
+
       - run: ls -lh dist
 
       - uses: softprops/action-gh-release@v2
         with:
           name: Twin Bridge City Reborn ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
-          fail_on_unmatched_files: true
-          files: |
-            dist/*.apk
-            dist/*.ipa
+          fail_on_unmatched_files: false
+          files: dist/*
           body: |
             **Twin Bridge City: Reborn ${{ github.ref_name }}**
 
